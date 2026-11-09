@@ -39,8 +39,9 @@ the adjacent `marketplace_plugins.lock.json` is the canonical producer snapshot.
 
 ## Install
 
-Install [TJ CLI](https://github.com/tj-agents/cli#install) first and keep `tj_hook` on `PATH`.
-Generated Claude and Codex command hooks run through this native launcher. Template's generator owns
+The installer provisions the verified [TJ CLI](https://github.com/tj-agents/cli#install) `tj`/`tj_hook`
+pair when missing and exposes it on `PATH` before native plugin operations. A separate CLI installation
+is unnecessary. Generated Claude and Codex command hooks run through this native launcher. Template's generator owns
 the wrapping; authored hook manifests keep the payload executable and arguments.
 
 `./install.ps1` on Windows or `./install.sh` on Linux converges this machine: native permission defaults,
