@@ -33,6 +33,9 @@
     "python": [
       "python"
     ],
+    "bash": [
+      "bash"
+    ],
     "github-actions": [
       "github-actions"
     ],
