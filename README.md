@@ -48,6 +48,20 @@ the pinned `agent-store` binary, the `tj item` CLI, worktrunk (`git-wt`), Handy,
 profile agents, plugin catch-up, harness permissions and plugin setup. It is idempotent; `--check` reports
 drift without writing and `--step <name>` runs one step with its prerequisites.
 
+Start with `--check` when setting up another machine or returning to a partially configured one. Run the
+installer from the consumer checkout so it uses that repository's existing plugin selection. Drift,
+failure and cancellation print a `resume` command selecting the unresolved steps; successful independent
+steps are left out. Interrupting a step returns 130 and stops later steps while retaining completed work.
+The retry command uses the same packaged interpreter and installer and rechecks its selected prerequisites.
+It omits `--onboard`: credential enrollment remains an explicit action.
+
+Public standards consumption, machine prerequisites, publisher credentials and agent authorship are
+separate setup concerns. Public packages need no publisher App key. A selected profile can require its
+own setup: Personal currently requires its bot enrollment, described in
+[Personal's enrollment procedure](https://github.com/tj-agents/personal/blob/main/.agents/personal/utility/bot-identity/SKILL.md).
+Existing repository selections are preserved; an enrollment error does not authorize removing a profile.
+The publisher's `UPDATE_APP` credentials do not enroll a workstation into the agent-authorship App.
+
 `tj item` is `tj-work-items`, installed with `uv tool install` (uv is required) together with the work-item
 profile package of each employer profile plugin installed on this machine, such as `infonetica@tj-agents`.
 Their revisions are pinned in `.agents/agent/runtime/work-items.json`, which Renovate bumps; the step is a

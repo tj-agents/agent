@@ -26,7 +26,7 @@ import subprocess
 import sys
 import tempfile
 from types import ModuleType
-from typing import Callable
+from typing import Callable, TextIO
 
 RUNTIME = Path(__file__).resolve().parent
 ROOT = RUNTIME.parents[2]
@@ -941,17 +941,35 @@ STEPS = (
 )
 
 
+def resume_command(context: Context, names: list[str]) -> str:
+    arguments = [console_python(), "-B", str(context.root / ".agents/agent/runtime/install.py")]
+    arguments.extend(argument for name in names for argument in ("--step", name))
+    if context.windows:
+        return "& " + " ".join("'" + argument.replace("'", "''") + "'" for argument in arguments)
+    return shlex.join(arguments)
+
+
 def run_steps(steps, context: Context, check_only: bool, out=sys.stdout, err=sys.stderr) -> int:
+    steps = tuple(steps)
     print(f"package root: {context.root}", file=out)
     drift = False
     failed = False
     failed_steps = set()
-    for step in steps:
+    unresolved: list[str] = []
+
+    def report_resume(stream: TextIO) -> None:
+        names = list(dict.fromkeys(unresolved))
+        if names:
+            print(f"resume {resume_command(context, names)}", file=stream)
+
+    for index, step in enumerate(steps):
         if "native CLI" in failed_steps:
             print(f"n/a    {step.name}: native CLI prerequisite unavailable", file=out)
+            unresolved.append(step.name)
             continue
         if step.name == "plugin setup" and failed_steps & {"harness permissions"}:
             print("n/a    plugin setup: prerequisite install step failed", file=out)
+            unresolved.append(step.name)
             continue
         try:
             reason = step.skip(context)
@@ -964,6 +982,7 @@ def run_steps(steps, context: Context, check_only: bool, out=sys.stdout, err=sys
                 continue
             if check_only:
                 drift = True
+                unresolved.append(step.name)
                 if step.name == "native CLI":
                     failed_steps.add(step.name)
                 for item in pending:
@@ -971,14 +990,24 @@ def run_steps(steps, context: Context, check_only: bool, out=sys.stdout, err=sys
                 continue
             for change in step.apply(context) or pending:
                 print(f"apply  {step.name}: {change}", file=out)
+        except KeyboardInterrupt:
+            print(f"cancelled {step.name}; completed steps are retained", file=err)
+            unresolved.extend(item.name for item in steps[index:])
+            report_resume(err)
+            return 130
         except Exception as error:  # noqa: BLE001
             print(f"failed {step.name}: {error}", file=err)
             failed = True
             failed_steps.add(step.name)
+            unresolved.append(step.name)
             if step.required:
+                unresolved.extend(item.name for item in steps[index + 1:])
+                report_resume(err)
                 return 2
     if failed:
+        report_resume(err)
         return 2
+    report_resume(out)
     return 1 if drift else 0
 
 
